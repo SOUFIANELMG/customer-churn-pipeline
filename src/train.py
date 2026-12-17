@@ -1,6 +1,7 @@
 import os
 import joblib
 import pandas as pd
+import mlflow
 
 from pathlib import Path
 from dotenv import load_dotenv
@@ -115,8 +116,26 @@ def main():
     y_pred = pipeline.predict(X_test)
     y_proba = pipeline.predict_proba(X_test)[:, 1]
 
+    y_train_pred = pipeline.predict(X_train)
+
+    print("Train F1 binary:",
+          f1_score(y_train, y_train_pred))
+
+    print("Test F1 binary:",
+          f1_score(y_test, y_pred))
+
     print("Test F1:", f1_score(y_test, y_pred))
     print("Test ROC AUC:", roc_auc_score(y_test, y_proba))
+
+        # MLflow parameter logging
+   
+
+    # MLflow metrics logging
+    mlflow.log_metrics({
+        "train_f1_binary": f1_score(y_train, y_train_pred),
+        "test_f1_binary": f1_score(y_test, y_pred),
+        "test_roc_auc": roc_auc_score(y_test, y_proba)
+    })
 
     # 9. Model persistence
     joblib.dump(
@@ -124,8 +143,31 @@ def main():
         ROOT / "models" / "churn_pipeline.joblib"
     )
 
+
+    model_info = mlflow.sklearn.log_model(
+        sk_model=pipeline,
+        name="churn_model",
+        code_paths=[str(ROOT / "src")],
+         skops_trusted_types=[
+            "numpy.dtype",
+            "sklearn.tree._tree.Tree",
+            "src.features.prepare_features"
+        ]
+    )
+
+    print("Model URI:", model_info.model_uri)
+
+
+
     print("Model saved successfully!")
 
 
 if __name__ == "__main__":
-    main()
+    mlflow.set_tracking_uri("http://127.0.0.1:5000")
+
+    mlflow.set_experiment("customer-churn")
+
+    mlflow.sklearn.autolog(log_models=False)
+
+    with mlflow.start_run(run_name="random_forest_autolog"):
+        main()

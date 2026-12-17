@@ -1,8 +1,25 @@
+# Python
 .venv/
-.env
 __pycache__/
-.ipynb_checkpoints/
 *.pyc
 
-data/*.csv
-models/*.joblib
+# Environment variables
+.env
+
+# Data
+data/
+
+# Local models
+*.joblib
+
+# MLflow
+mlruns/
+mlartifacts/
+mlflow.db
+mlflow.db-*
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Logs
+*.log
